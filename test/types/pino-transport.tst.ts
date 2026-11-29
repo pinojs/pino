@@ -5,6 +5,7 @@ import pino from '../../pino.js'
 // Single
 const transport = pino.transport({
   target: '#pino/pretty',
+  caller: 'caller.js',
   options: { some: 'options for', the: 'transport' }
 })
 pino(transport)
