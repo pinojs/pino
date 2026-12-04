@@ -575,6 +575,7 @@ PRs to this document are welcome for any new transports!
 + [pino-axiom](#pino-axiom)
 + [pino-discord-webhook](#pino-discord-webhook)
 + [pino-elasticsearch](#pino-elasticsearch)
++ [pino-file-logger-transport](#pino-file-logger-transport)
 + [pino-hana](#pino-hana)
 + [pino-logflare](#pino-logflare)
 + [pino-logfmt](#pino-logfmt)
@@ -586,6 +587,7 @@ PRs to this document are welcome for any new transports!
 + [pino-sentry-transport](#pino-sentry-transport)
 + [Sentry Native SDK Integration](#sentry-native-integration)
 + [pino-slack-webhook](#pino-slack-webhook)
++ [pino-telegram-logger-transport](#pino-telegram-logger-transport)
 + [pino-telegram-webhook](#pino-telegram-webhook)
 + [pino-yc-transport](#pino-yc-transport)
 
@@ -923,6 +925,27 @@ Then [create an index pattern](https://www.elastic.co/guide/en/kibana/current/se
 [pino-elasticsearch]: https://github.com/pinojs/pino-elasticsearch
 [elasticsearch]: https://www.elastic.co/products/elasticsearch
 [kibana]: https://www.elastic.co/products/kibana
+
+<a id="pino-file-logger-transport"></a>
+### pino-file-logger-transport
+
+[pino-file-logger-transport](https://www.npmjs.com/package/pino-file-logger-transport)
+writes newline-delimited JSON logs to date-based files and can also rotate them by size.
+It requires Node.js 20 or later and supports Pino 9.x (from 9.14.0) and 10.x.
+
+```js
+const pino = require('pino')
+const logger = pino({
+  transport: {
+    target: 'pino-file-logger-transport',
+    options: { logDirectory: './logs' }
+  }
+})
+
+logger.info('Application started')
+```
+
+See the [README](https://github.com/ProydakD/pino-file-logger-transport/blob/master/README.md) for rotation options.
 
 <a id="pino-gelf"></a>
 ### pino-gelf
@@ -1352,6 +1375,31 @@ Example output for the "hello world" log:
 [pino-syslog]: https://www.npmjs.com/package/pino-syslog
 [rfc3164]: https://tools.ietf.org/html/rfc3164
 [logstash]: https://www.elastic.co/products/logstash
+
+<a id="pino-telegram-logger-transport"></a>
+### pino-telegram-logger-transport
+
+[pino-telegram-logger-transport](https://www.npmjs.com/package/pino-telegram-logger-transport)
+sends log records to Telegram chats and forum topics through the Telegram Bot API.
+It supports Pino 9.x on Node.js 18 or later and Pino 10.x on Node.js 20 or later.
+Set the bot token and chat ID in the environment. The bot must be able to post in the chat.
+
+```js
+const pino = require('pino')
+const logger = pino({
+  transport: {
+    target: 'pino-telegram-logger-transport',
+    options: {
+      botToken: process.env.TELEGRAM_BOT_TOKEN,
+      chatId: process.env.TELEGRAM_CHAT_ID
+    }
+  }
+})
+
+logger.warn('Worker queue is full')
+```
+
+See the [README](https://github.com/ProydakD/Pino-Telegram-transport/blob/master/README.md) for routing options.
 
 <a id="pino-telegram-webhook"></a>
 ### pino-telegram-webhook
