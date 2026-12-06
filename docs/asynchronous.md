@@ -17,7 +17,7 @@ In this mode of operation, log messages are directly written to the
 output stream as the messages are generated with a _blocking_ operation.
 
 * See [`pino.destination`](/docs/api.md#pino-destination)
-* `pino.destination` is implemented on [`sonic-boom` ⇗](https://github.com/mcollina/sonic-boom).
+* `pino.destination` is implemented on [`sonic-boom` ⇗](https://github.com/pinojs/sonic-boom).
 
 ### AWS Lambda
 

@@ -573,7 +573,6 @@ PRs to this document are welcome for any new transports!
 + [datadog-logger-integrations](#datadog-logger-integrations)
 + [pino-airbrake-transport](#pino-airbrake-transport)
 + [pino-axiom](#pino-axiom)
-+ [pino-discord-webhook](#pino-discord-webhook)
 + [pino-elasticsearch](#pino-elasticsearch)
 + [pino-hana](#pino-hana)
 + [pino-logflare](#pino-logflare)
@@ -594,7 +593,6 @@ PRs to this document are welcome for any new transports!
 + [pino-applicationinsights](#pino-applicationinsights)
 + [pino-azuretable](#pino-azuretable)
 + [pino-cloudwatch](#pino-cloudwatch)
-+ [pino-couch](#pino-couch)
 + [pino-datadog](#pino-datadog)
 + [pino-gelf](#pino-gelf)
 + [pino-http-send](#pino-http-send)
@@ -782,18 +780,6 @@ $ node app.js | pino-cloudwatch --group my-log-group
 [pino-cloudwatch]: https://github.com/dbhowell/pino-cloudwatch
 [Amazon CloudWatch]: https://aws.amazon.com/cloudwatch/
 
-<a id="pino-couch"></a>
-### pino-couch
-
-[pino-couch][pino-couch] uploads each log line as a [CouchDB][CouchDB] document.
-
-```sh
-$ node app.js | pino-couch -U https://couch-server -d mylogs
-```
-
-[pino-couch]: https://github.com/IBM/pino-couch
-[CouchDB]: https://couchdb.apache.org
-
 <a id="pino-datadog"></a>
 ### pino-datadog
 The [pino-datadog](https://www.npmjs.com/package/pino-datadog) module is a transport that will forward logs to [DataDog](https://www.datadoghq.com/) through its API.
@@ -868,24 +854,6 @@ how to setup [Kibana][kibana].
 
 For Docker users, see
 https://github.com/deviantony/docker-elk to setup an ELK stack.
-
-<a id="pino-discord-webhook"></a>
-### pino-discord-webhook
-
-[pino-discord-webhook](https://github.com/fabulousgk/pino-discord-webhook) is a  Pino v7+ compatible transport to forward log events to a [Discord](http://discord.com) webhook from a dedicated worker. 
-
-```js
-import pino from 'pino'
-
-const logger = pino({
-  transport: {
-    target: 'pino-discord-webhook',
-    options: {
-      webhookUrl: 'https://discord.com/api/webhooks/xxxx/xxxx',
-    }
-  }
-})
-```
 
 <a id="pino-elasticsearch"></a>
 ### pino-elasticsearch
@@ -1106,7 +1074,7 @@ const transport = pino.transport({
 pino(transport)
 ```
 
-Documentation on running a minimal example is available in the [README](https://github.com/Vunovati/pino-opentelemetry-transport#minimalistic-example).
+Documentation on running a minimal example is available in the [README](https://github.com/pinojs/pino-opentelemetry-transport#minimalistic-example).
 
 <a id="pino-papertrail"></a>
 ### pino-papertrail
@@ -1136,7 +1104,7 @@ Full documentation in the [README](https://github.com/Xstoudi/pino-pg).
 $ node app.js | pino-redis -U redis://username:password@localhost:6379
 ```
 
-[pino-redis]: https://github.com/buianhthang/pino-redis
+[pino-redis]: https://github.com/anhthang/pino-redis
 [Redis]: https://redis.io/
 
 <a id="pino-roll"></a>
