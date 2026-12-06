@@ -38,7 +38,7 @@ to an [Event Hub](https://docs.microsoft.com/en-us/azure/event-hubs/event-hubs-w
 the same fashion as the [`debug`](https://npm.im/debug) module.
 + [`pino-gelf`](https://github.com/pinojs/pino-gelf): reformat Pino logs into
 GELF format for Graylog.
-+ [`pino-hapi`](https://github.com/pinojs/hapi-pino): use Pino as the logger
++ [`pino-hapi`](https://github.com/hapijs/hapi-pino): use Pino as the logger
 for [Hapi](https://hapijs.com/).
 + [`pino-http`](https://github.com/pinojs/pino-http): easily use Pino to log
 requests with the core `http` module.
@@ -73,7 +73,7 @@ according to a given format string.
 + [`@newrelic/pino-enricher`](https://github.com/newrelic/newrelic-node-log-extensions/blob/main/packages/pino-log-enricher): a log customization to add New Relic context to use [Logs In Context](https://docs.newrelic.com/docs/logs/logs-context/logs-in-context/)
 + [`@sentry/node`](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/pino/): Sentry SDK with native pinoIntegration for direct Pino instrumentation and error tracking.
 + [`cloud-pine`](https://github.com/metcoder95/cloud-pine): transport that provides abstraction and compatibility with [`@google-cloud/logging`](https://www.npmjs.com/package/@google-cloud/logging).
-+ [`cls-proxify`](https://github.com/keenondrums/cls-proxify): integration of pino and [CLS](https://github.com/jeff-lewis/cls-hooked). Useful for creating dynamically configured child loggers (e.g. with added trace ID) for each request.
++ [`cls-proxify`](https://github.com/fxlrnrpt/cls-proxify): integration of pino and [CLS](https://github.com/jeff-lewis/cls-hooked). Useful for creating dynamically configured child loggers (e.g. with added trace ID) for each request.
 + [`crawlee-pino`](https://github.com/imyelo/crawlee-pino): use Pino to log within Crawlee
 + [`eslint-plugin-pino`](https://github.com/orzarchi/eslint-plugin-pino): linting rules for pino usage, primarly for preventing missing context in logs due to incorrect argument order.
 + [`pino-colada`](https://github.com/lrlna/pino-colada): cute ndjson formatter for pino.

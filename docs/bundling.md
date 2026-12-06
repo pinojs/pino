@@ -33,7 +33,7 @@ If you are a Webpack user, you can achieve this with [pino-webpack-plugin](https
 
 ## Esbuild Plugin
 
-[esbuild-plugin-pino](https://github.com/davipon/esbuild-plugin-pino) is the esbuild plugin to generate extra pino files for bundling.
+[esbuild-plugin-pino](https://github.com/wd-David/esbuild-plugin-pino) is the esbuild plugin to generate extra pino files for bundling.
 
 ## Bun Plugin
 
