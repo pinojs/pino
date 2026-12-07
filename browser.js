@@ -348,11 +348,12 @@ function set (self, opts, rootLogger, level) {
     if (methodValue < transmitValue) return
   }
 
+  const bindings = getBindingChain(self)
+
   // make sure the log format is correct
-  self[level] = createWrap(self, opts, rootLogger, level)
+  self[level] = createWrap(self, opts, rootLogger, level, bindings.length)
 
   // prepend bindings if it is not the root logger
-  const bindings = getBindingChain(self)
   if (bindings.length === 0) {
     // early exit in case for rootLogger
     return
@@ -366,7 +367,7 @@ function prependBindingsInArguments (bindings, logFunc) {
   }
 }
 
-function createWrap (self, opts, rootLogger, level) {
+function createWrap (self, opts, rootLogger, level, bindingsCount) {
   return (function (write) {
     return function LOG () {
       const ts = opts.timestamp()
@@ -395,7 +396,10 @@ function createWrap (self, opts, rootLogger, level) {
             if (caller) args.push(caller)
           } catch (e) {}
         }
-        write.apply(proto, args)
+        // the message follows the bindings and an optional merging object
+        let msgIndex = bindingsCount
+        if (args[msgIndex] !== null && typeof args[msgIndex] === 'object') msgIndex++
+        write.apply(proto, formatJson(args, msgIndex))
       }
 
       if (opts.transmit) {
@@ -451,7 +455,7 @@ function asObject (logger, level, args, ts, opts) {
     if (opts.redactFn) {
       formattedLogObject = opts.redactFn(formattedLogObject)
     }
-    return [formattedLogObject, ...argsCloned]
+    return [formattedLogObject, ...formatJson(argsCloned, 0)]
   } else {
     // deliberate, catching objects, arrays
     if (msg !== null && typeof msg === 'object') {
@@ -468,6 +472,45 @@ function asObject (logger, level, args, ts, opts) {
     }
     return [formattedLogObject]
   }
+}
+
+// Consoles do not support `%j`, so it is formatted here with
+// quick-format-unescaped, as pino does in Node. Every other specifier and its
+// argument is left for the console. When the message is the first argument,
+// which is the only one the console formats, `%j` becomes `%s` with the JSON
+// as its argument, so the JSON is not parsed for specifiers. After bindings or
+// a merging object the console does not format the message, so the JSON is
+// inlined.
+function formatJson (args, index) {
+  if (args.length <= index + 1) return args
+  const msg = args[index]
+  if (typeof msg !== 'string' || msg.indexOf('%j') === -1) return args
+  const inline = index > 0
+  const out = args.slice(0, index + 1)
+  let str = ''
+  let lastPos = 0
+  let a = index + 1
+  for (let i = 0; i < msg.length - 1 && a < args.length; i++) {
+    if (msg.charCodeAt(i) !== 37) continue // '%'
+    const type = msg[i + 1]
+    if (type === '%') {
+      i++
+    } else if ('sdifoOcj'.indexOf(type) !== -1) {
+      const arg = args[a++]
+      if (type === 'j') {
+        const json = format('%j', [arg])
+        str += msg.slice(lastPos, i) + (inline ? json : '%s')
+        lastPos = i + 2
+        if (!inline) out.push(json)
+      } else {
+        out.push(arg)
+      }
+      i++
+    }
+  }
+  out[index] = str + msg.slice(lastPos)
+  for (; a < args.length; a++) out.push(args[a])
+  return out
 }
 
 function applySerializers (args, serialize, serializers, stdErrSerialize) {

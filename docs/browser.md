@@ -7,6 +7,9 @@ This can be useful with isomorphic/universal JavaScript code.
 By default, in the browser,
 `pino` uses corresponding [Log4j](https://en.wikipedia.org/wiki/Log4j) `console` methods (`console.error`, `console.warn`, `console.info`, `console.debug`, `console.trace`) and uses `console.error` for any `fatal` level logs.
 
+Browser consoles do not support the `%j` placeholder, so pino formats `%j`
+itself, as it does in Node.js, and leaves the other placeholders to the console.
+
 <a id="nodejs-only-apis"></a>
 ## Node.js-only APIs
 
@@ -97,9 +100,10 @@ const pino = require('pino')({browser: {asObjectBindingsOnly: true}})
 ```
 
 The `asObjectBindingsOnly` option is similar to `asObject` but will keep the message
-and arguments unformatted. This allows to defer formatting the message to the
-actual call to `console` methods, where browsers then have richer formatting in
-their devtools than when pino will format the message to a string first.
+and arguments unformatted, apart from `%j`, which pino formats as in the default
+mode. This allows to defer formatting the message to the actual call to `console`
+methods, where browsers then have richer formatting in their devtools than when
+pino will format the message to a string first.
 
 ```js
 pino.info('hello %s', 'world') // creates and logs {level: 30, time: <ts>}, 'hello %s', 'world'
