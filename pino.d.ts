@@ -768,7 +768,7 @@ declare namespace pino {
   export const stdSerializers: typeof pinoStdSerializers
 
   /**
-     * Holds the current log format version (as output in the v property of each log record).
+     * Holds the default mappings between level labels and values, and vice versa.
      */
   export const levels: LevelMapping
 
