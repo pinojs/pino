@@ -339,6 +339,102 @@ test('formatter with transport', async (t) => {
   })
 })
 
+test('bindings formatter is kept in child loggers with keepParentBindings', async () => {
+  const stream = sink()
+  const shape = (bindings) => {
+    if (typeof bindings.logger === 'string') bindings.logger = bindings.logger.toUpperCase()
+    if (typeof bindings.partner === 'string') bindings.partner = bindings.partner.toUpperCase()
+    if (typeof bindings.service === 'string') bindings.service = bindings.service.toUpperCase()
+    return bindings
+  }
+  const logger = pino({
+    formatters: {
+      options: {
+        keepParentBindings: true
+      },
+      bindings: shape
+    }
+  }, stream)
+  logger.setBindings({ logger: 'parent' })
+
+  const child = logger.child({ partner: 'Apple' })
+  child.setBindings({ logger: 'child', service: 'foo' })
+
+  const grandchild = child.child({ partner: ' pear ' })
+
+  const o = once(stream, 'data')
+  grandchild.info('hello world')
+  match(await o, {
+    logger: 'CHILD',
+    partner: ' PEAR ',
+    service: 'FOO',
+    msg: 'hello world'
+  })
+})
+
+test('bindings formatter kept via child options formatters', async () => {
+  const stream = sink()
+  const logger = pino({
+    formatters: {
+      options: {
+        keepParentBindings: true
+      },
+      bindings (bindings) {
+        return {
+          ...bindings,
+          faz: typeof bindings.faz === 'string' ? bindings.faz.toUpperCase() : bindings.faz
+        }
+      }
+    }
+  }, stream)
+
+  const child = logger.child({ faz: 'baz' }, {
+    formatters: {
+      log (obj) {
+        return { other: 'stuff', ...obj }
+      }
+    }
+  })
+
+  const o = once(stream, 'data')
+  child.info('hello world')
+  const log = await o
+  assert.equal(log.faz, 'BAZ')
+  assert.equal(log.other, 'stuff')
+})
+
+test('child bindings formatter overrides kept parent bindings formatter', async () => {
+  const stream = sink()
+  const logger = pino({
+    formatters: {
+      options: {
+        keepParentBindings: true
+      },
+      bindings (bindings) {
+        return { ...bindings, parent: true }
+      }
+    }
+  }, stream)
+
+  const child = logger.child({ faz: 'baz' }, {
+    formatters: {
+      bindings (bindings) {
+        return { ...bindings, child: true }
+      }
+    }
+  })
+
+  const o = once(stream, 'data')
+  child.info('hello world')
+  const log = await o
+  assert.equal(log.child, true)
+  // `parent` is present once, from the base bindings formatted when the
+  // parent logger was created; the child's own bindings must not be run
+  // through the parent formatter again.
+  assert.equal(log.parent, true)
+  assert.equal(log.faz, 'baz')
+})
+
 test('throws when custom level formatter is used with transport.targets', async () => {
   assert.throws(
     () => {

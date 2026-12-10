@@ -411,6 +411,40 @@ should never throw. These functions allow for full customization of
 the resulting log lines. For example, they can be used to change
 the level key name or to enrich the default metadata.
 
+##### `options`
+
+An optional object of options for the formatters. It is passed to child
+loggers, unless a new formatters `options` object is passed to
+`logger.child()`.
+
+###### `keepParentBindings`
+
+If `true`, child loggers keep their parent `bindings` formatter, so it is
+also applied to the bindings passed to `logger.child()` and to later
+`setBindings()` calls on the child. If `false` or `undefined` (the
+default), child loggers reset the `bindings` formatter to a no-op, as
+before: only the bindings given at creation (for example `base`) are
+formatted. An explicit `formatters.bindings` passed to `logger.child()`
+always takes precedence.
+
+Use this when the parent `bindings` formatter transforms values in place
+(such as upper-casing a field) rather than reshaping the bindings object,
+and you want child bindings transformed the same way. Formatters that
+return a new shape containing only selected keys (for example keeping
+only `pid` and `hostname`) would drop child binding keys, so only enable
+this when that is the intended behavior.
+
+```js
+const formatters = {
+  options: {
+    keepParentBindings: true
+  },
+  bindings (bindings) {
+    return bindings
+  }
+}
+```
+
 ##### `level`
 
 Changes the shape of the log level. The default shape is `{ level: number }`.
@@ -432,6 +466,8 @@ const formatters = {
 Changes the shape of the bindings. The default shape is `{ pid, hostname }`.
 The function takes a single argument, the bindings object, which can be configured
 using the [`base` option](#opt-base). Called once when creating logger.
+See [`formatters.options.keepParentBindings`](#options) to also apply it to
+child logger bindings.
 
 ```js
 const formatters = {

@@ -641,6 +641,14 @@ declare namespace pino {
        * For example, they can be used to change the level key name or to enrich the default metadata.
        */
     formatters?: {
+      options?: {
+        /**
+         * If `true`, child loggers keep their parent `bindings` formatter, so it is
+         * also applied to the bindings passed to `logger.child()` and to later
+         * `setBindings()` calls on the child. Defaults to `false`.
+         */
+        keepParentBindings?: boolean;
+      };
       /**
          * Changes the shape of the log level.
          * The default shape is { level: number }.
@@ -716,6 +724,9 @@ declare namespace pino {
     serializers?: { [key: string]: SerializerFn };
     customLevels?: { [level in CustomLevels]: number };
     formatters?: {
+      options?: {
+        keepParentBindings?: boolean;
+      };
       level?: (label: string, number: number) => object;
       bindings?: (bindings: Bindings) => object;
       log?: (object: object) => object;

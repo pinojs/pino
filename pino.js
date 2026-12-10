@@ -126,7 +126,8 @@ function pino (...args) {
   const allFormatters = buildFormatters(
     formatters.level,
     formatters.bindings,
-    formatters.log
+    formatters.log,
+    formatters.options
   )
 
   const stringifyFn = stringify.bind({
