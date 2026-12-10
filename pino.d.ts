@@ -125,6 +125,16 @@ declare namespace pino {
        * call the callback when finished
        */
     flush(cb?: (err?: Error) => void): void;
+
+    /**
+       * Ends the stream Pino created for this logger (via the `transport`
+       * option or a string destination), so transport worker threads can
+       * exit. Caller-supplied streams are not ended; ownership stays with
+       * the caller. Only the logger that created the stream may close it:
+       * `child.close()` does not end the shared parent stream. Idempotent.
+       * Returns a promise when no callback is supplied.
+       */
+    close(cb?: (err?: Error) => void): Promise<void> | void;
   }
 
   /// Exported types and interfaces

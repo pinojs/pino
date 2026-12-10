@@ -44,7 +44,9 @@ const {
   nestedKeyStrSym,
   mixinMergeStrategySym,
   msgPrefixSym,
-  transportUsesMultistreamSym
+  transportUsesMultistreamSym,
+  closeSym,
+  transportStreamSym
 } = symbols
 const { epochTime, nullTime } = time
 const { pid } = process
@@ -90,7 +92,7 @@ const serializers = Object.assign(Object.create(null), stdSerializers)
 function pino (...args) {
   const instance = {}
   const callers = args[0]?.transport ? caller() : undefined
-  const { opts, stream } = normalize(instance, callers, ...args)
+  const { opts, stream, ownsStream } = normalize(instance, callers, ...args)
 
   if (opts.level && typeof opts.level === 'string' && DEFAULT_LEVELS[opts.level.toLowerCase()] !== undefined) opts.level = opts.level.toLowerCase()
 
@@ -223,7 +225,12 @@ function pino (...args) {
     [hooksSym]: hooks,
     silent: noop,
     onChild,
-    [msgPrefixSym]: msgPrefix
+    [msgPrefixSym]: msgPrefix,
+    // Streams created by pino itself (transport option / string
+    // destination) are tracked so close() can end them. Caller-supplied
+    // streams stay caller-owned and are never ended by the logger.
+    [transportStreamSym]: ownsStream === true ? stream : null,
+    [closeSym]: false
   })
 
   Object.setPrototypeOf(instance, proto())

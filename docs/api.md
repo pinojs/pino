@@ -1106,6 +1106,49 @@ If there is a need to wait for the logs to be flushed, a callback should be used
 * See [`destination` parameter](#destination)
 * See [Asynchronous Logging ⇗](./asynchronous.md)
 
+<a id="close"></a>
+### `logger.close([cb])`
+
+Ends the stream that Pino created for this logger, so transport worker
+threads can exit. This is the way to release a transport-backed logger when
+it is no longer needed, instead of having to retain the stream returned by
+`pino.transport()` yourself just to call `.end()` on it.
+
+Which streams are tracked depends on how the logger was created:
+
+- `pino({ transport: ... })`: the transport stream created by Pino is
+  tracked and ended by `close()`.
+- `pino({}, 'path/to/file')` (string destination): the file stream created
+  by Pino is tracked and ended by `close()`.
+- `pino(transport)` or `pino({}, stream)`: the stream is caller-supplied
+  and remains caller-owned. `close()` does not end it; keep calling
+  `.end()` on the stream yourself as before.
+
+Only the logger that created the stream owns it. Child loggers share the
+parent stream but never own it, so `child.close()` does not end the shared
+parent stream; call `close()` on the parent logger instead. No reference
+counting is needed because of this ownership rule.
+
+`close()` is idempotent: calling it more than once (for example from both
+application teardown and a test cleanup hook) is safe. It flushes pending
+records on a best-effort basis before ending the stream.
+
+```js
+const logger = pino({ transport: { target: 'pino/file' } })
+logger.info('hello')
+await logger.close()
+```
+
+If a callback is supplied, it is invoked once the stream has finished;
+otherwise a promise is returned.
+
+**Note:** after `close()`, the logger must not be used again. Logging to an
+ended transport stream may throw or silently drop records, depending on the
+stream implementation.
+
+* See [`transport` option](#opt-transport)
+* See [`logger.flush()`](#flush)
+
 <a id="logger-level"></a>
 ### `logger.level` (String) [Getter/Setter]
 
