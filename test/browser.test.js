@@ -751,6 +751,45 @@ test('opts.browser.transmit receives the unformatted %j arguments after a null m
   instance.info(null, 'value %j', obj)
 })
 
+test('%j does not take the opts.browser.reportCaller callsite as its value', ({ end, ok, is, same }) => {
+  sink('info', (args) => {
+    same(args.slice(0, 2), [null, 'value %j'])
+    is(args.length, 3)
+    ok(/:\d+:\d+/.test(args[2]), `callsite is the last argument: ${args[2]}`)
+    end()
+  })
+  pino({ browser: { reportCaller: true } }).info(null, 'value %j')
+})
+
+test('%j is formatted before the opts.browser.reportCaller callsite', ({ end, ok, is, same }) => {
+  sink('info', (args) => {
+    same(args.slice(0, 2), ['value %s', '{"a":1}'])
+    is(args.length, 3)
+    ok(/:\d+:\d+/.test(args[2]), `callsite is the last argument: ${args[2]}`)
+    end()
+  })
+  pino({ browser: { reportCaller: true } }).info('value %j', { a: 1 })
+})
+
+test('opts.browser.transmit receives the opts.browser.reportCaller callsite after a formatted %j', ({ end, ok, is, same }) => {
+  const obj = { a: 1 }
+  sink('info', () => {})
+  const instance = pino({
+    browser: {
+      reportCaller: true,
+      transmit: {
+        send (level, logEvent) {
+          same(logEvent.messages.slice(0, 2), ['value %j', obj])
+          is(logEvent.messages.length, 3)
+          ok(/:\d+:\d+/.test(logEvent.messages[2]), `callsite is the last message: ${logEvent.messages[2]}`)
+          end()
+        }
+      }
+    }
+  })
+  instance.info('value %j', obj)
+})
+
 function levelTest (name) {
   test(name + ' logs', ({ end, is }) => {
     const msg = 'hello world'

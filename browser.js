@@ -394,13 +394,18 @@ function createWrap (self, opts, rootLogger, level, bindingsCount) {
         }
         write.call(proto, ...out)
       } else {
+        // format before the caller is appended, so `%j` cannot take it as its value
+        const out = formatJson(args, msgIndex)
         if (opts.reportCaller) {
           try {
             const caller = getCallerLocation()
-            if (caller) args.push(caller)
+            if (caller) {
+              args.push(caller)
+              if (out !== args) out.push(caller)
+            }
           } catch (e) {}
         }
-        write.apply(proto, formatJson(args, msgIndex))
+        write.apply(proto, out)
       }
 
       if (opts.transmit) {
