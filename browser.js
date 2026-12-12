@@ -380,8 +380,12 @@ function createWrap (self, opts, rootLogger, level, bindingsCount) {
         applySerializers(args, this._serialize, this.serializers, this._stdErrSerialize)
         argsIsSerialized = true
       }
+      // the message follows the bindings and an optional merging object,
+      // which, as in Node, can also be null or undefined
+      let msgIndex = bindingsCount
+      if (args[msgIndex] === undefined || typeof args[msgIndex] === 'object') msgIndex++
       if (opts.asObject || opts.formatters) {
-        const out = asObject(this, level, args, ts, opts)
+        const out = asObject(this, level, args, ts, opts, msgIndex)
         if (opts.reportCaller && out && out.length > 0 && out[0] && typeof out[0] === 'object') {
           try {
             const caller = getCallerLocation()
@@ -396,9 +400,6 @@ function createWrap (self, opts, rootLogger, level, bindingsCount) {
             if (caller) args.push(caller)
           } catch (e) {}
         }
-        // the message follows the bindings and an optional merging object
-        let msgIndex = bindingsCount
-        if (args[msgIndex] !== null && typeof args[msgIndex] === 'object') msgIndex++
         write.apply(proto, formatJson(args, msgIndex))
       }
 
@@ -421,7 +422,7 @@ function createWrap (self, opts, rootLogger, level, bindingsCount) {
   })(self[baseLogFunctionSymbol][level])
 }
 
-function asObject (logger, level, args, ts, opts) {
+function asObject (logger, level, args, ts, opts, msgIndex) {
   const {
     level: levelFormatter,
     log: logObjectFormatter = (obj) => obj
@@ -455,7 +456,8 @@ function asObject (logger, level, args, ts, opts) {
     if (opts.redactFn) {
       formattedLogObject = opts.redactFn(formattedLogObject)
     }
-    return [formattedLogObject, ...formatJson(argsCloned, 0)]
+    // the merged bindings and object were shifted out of argsCloned
+    return [formattedLogObject, ...formatJson(argsCloned, msgIndex - (args.length - argsCloned.length))]
   } else {
     // deliberate, catching objects, arrays
     if (msg !== null && typeof msg === 'object') {

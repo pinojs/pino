@@ -692,6 +692,65 @@ test('opts.browser.transmit receives the unformatted %j arguments', ({ end, same
   instance.info('value %j', obj)
 })
 
+test('%j is formatted in the message after a null merging object like pino in Node', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [null, 'value {"a":1} %s', 'b'])
+    end()
+  })
+  pino().info(null, 'value %j %s', { a: 1 }, 'b')
+})
+
+test('%j is formatted in the message after an undefined merging object like pino in Node', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [undefined, 'value {"a":1}'])
+    end()
+  })
+  pino().info(undefined, 'value %j', { a: 1 })
+})
+
+test('%j is formatted in the message of child loggers after an undefined merging object', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [{ a: 1 }, { b: 2 }, undefined, 'value {"c":3}'])
+    end()
+  })
+  pino().child({ a: 1 }).child({ b: 2 }).info(undefined, 'value %j', { c: 3 })
+})
+
+test('%j is formatted with opts.browser.asObjectBindingsOnly after a null or undefined merging object', ({ end, is, same }) => {
+  const calls = []
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, ...args) {
+        is(o.level, 30)
+        calls.push(args)
+      }
+    }
+  })
+  instance.info(null, 'value %j', { b: 2 })
+  instance.child({ a: 1 }).info(undefined, 'value %j', { c: 3 })
+  same(calls, [[null, 'value {"b":2}'], [undefined, 'value {"c":3}']])
+  end()
+})
+
+test('opts.browser.transmit receives the unformatted %j arguments after a null merging object', ({ end, same }) => {
+  const obj = { a: 1 }
+  sink('info', (args) => {
+    same(args, [null, 'value {"a":1}'])
+  })
+  const instance = pino({
+    browser: {
+      transmit: {
+        send (level, logEvent) {
+          same(logEvent.messages, [null, 'value %j', obj])
+          end()
+        }
+      }
+    }
+  })
+  instance.info(null, 'value %j', obj)
+})
+
 function levelTest (name) {
   test(name + ' logs', ({ end, is }) => {
     const msg = 'hello world'
