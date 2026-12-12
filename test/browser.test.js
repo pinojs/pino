@@ -790,6 +790,27 @@ test('opts.browser.transmit receives the opts.browser.reportCaller callsite afte
   instance.info('value %j', obj)
 })
 
+test('a falsy first argument that is not null or undefined is not a merging object', ({ end, same }) => {
+  const calls = []
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, ...args) {
+        calls.push(args)
+      }
+    }
+  })
+  instance.info(0, 'value %j', { a: 1 })
+  instance.info(false, 'value %j', { a: 1 })
+  instance.info('', 'value %j', { a: 1 })
+  same(calls, [[0, 'value %j', { a: 1 }], [false, 'value %j', { a: 1 }], ['', 'value %j', { a: 1 }]])
+  sink('info', (args) => {
+    same(args, [0, 'value %j', { a: 1 }])
+    end()
+  })
+  pino().info(0, 'value %j', { a: 1 })
+})
+
 function levelTest (name) {
   test(name + ' logs', ({ end, is }) => {
     const msg = 'hello world'
