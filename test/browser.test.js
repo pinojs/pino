@@ -2,6 +2,7 @@
 const test = require('tape')
 const fresh = require('import-fresh')
 const pinoStdSerializers = require('pino-std-serializers')
+const format = require('quick-format-unescaped')
 const pino = require('../browser')
 
 levelTest('fatal')
@@ -561,6 +562,253 @@ test('opts.browser.write obj falls back to console where a method is not supplie
   instance.info('test')
 
   end()
+})
+
+test('%j is formatted before reaching the console', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, ['value %s', '{"a":1}'])
+    end()
+  })
+  pino().info('value %j', { a: 1 })
+})
+
+test('%j keeps other format specifiers and their arguments aligned', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, ['%s %s %c%d%% %%j 5% %s %s', 'a', '{"b":1}', 'color: red', 2, '{"c":3}', 'd', 'extra'])
+    end()
+  })
+  pino().info('%s %j %c%d%% %%j 5% %j %s', 'a', { b: 1 }, 'color: red', 2, { c: 3 }, 'd', 'extra')
+})
+
+test('%j output is not parsed again for format specifiers', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, ['%s %s', '{"a":"%s"}', 'b'])
+    end()
+  })
+  pino().info('%j %s', { a: '%s' }, 'b')
+})
+
+test('%j formats strings, functions and circular objects like the asObject mode', ({ end, same }) => {
+  const circular = { a: 1 }
+  circular.self = circular
+  sink('info', (args) => {
+    same(args, ['%s %s %s', '\'str\'', 'foo', '"[Circular]"'])
+    end()
+  })
+  pino().info('%j %j %j', 'str', function foo () {}, circular)
+})
+
+test('%j with an undefined or missing value is printed as %j like pino in Node', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, ['%s %s %j', '%j', 'b'])
+    end()
+  })
+  pino().info('%j %s %j', undefined, 'b')
+})
+
+test('message without %j is passed to the console unchanged', ({ end, is }) => {
+  const obj = { a: 1 }
+  sink('info', (args) => {
+    is(args.length, 3)
+    is(args[0], 'value %o %s')
+    is(args[1], obj)
+    is(args[2], 'b')
+    end()
+  })
+  pino().info('value %o %s', obj, 'b')
+})
+
+test('%j is formatted in the message after a merging object', ({ end, is, same }) => {
+  const obj = { m: 1 }
+  sink('info', (args) => {
+    is(args[0], obj)
+    same(args.slice(1), ['value {"a":1} %s', 'b'])
+    end()
+  })
+  pino().info(obj, 'value %j %s', { a: 1 }, 'b')
+})
+
+test('%j is formatted in the message of child loggers', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [{ a: 1 }, { b: 2 }, { m: 3 }, 'value {"c":4}'])
+    end()
+  })
+  pino().child({ a: 1 }).child({ b: 2 }).info({ m: 3 }, 'value %j', { c: 4 })
+})
+
+test('%j is formatted in the message after bindings set on the root logger', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [{ a: 1 }, 'value {"b":2}'])
+    end()
+  })
+  const instance = pino()
+  instance.setBindings({ a: 1 })
+  instance.info('value %j', { b: 2 })
+})
+
+test('%j is formatted with opts.browser.asObjectBindingsOnly', ({ end, is, same }) => {
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, ...args) {
+        is(o.level, 30)
+        is(o.a, 1)
+        same(args, ['value %s %s', '{"b":2}', 'c'])
+      }
+    }
+  })
+  instance.child({ a: 1 }).info('value %j %s', { b: 2 }, 'c')
+  end()
+})
+
+test('%j output is not parsed again by a formatting opts.browser.asObjectBindingsOnly write', ({ end, is }) => {
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, msg, ...args) {
+        is(format(msg, args), '{"d":"50%off","e":"%s"} b')
+      }
+    }
+  })
+  instance.info('%j %s', { d: '50%off', e: '%s' }, 'b')
+  end()
+})
+
+test('opts.browser.transmit receives the unformatted %j arguments', ({ end, same }) => {
+  const obj = { a: 1 }
+  sink('info', (args) => {
+    same(args, ['value %s', '{"a":1}'])
+  })
+  const instance = pino({
+    browser: {
+      transmit: {
+        send (level, logEvent) {
+          same(logEvent.messages, ['value %j', obj])
+          end()
+        }
+      }
+    }
+  })
+  instance.info('value %j', obj)
+})
+
+test('%j is formatted in the message after a null merging object like pino in Node', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [null, 'value {"a":1} %s', 'b'])
+    end()
+  })
+  pino().info(null, 'value %j %s', { a: 1 }, 'b')
+})
+
+test('%j is formatted in the message after an undefined merging object like pino in Node', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [undefined, 'value {"a":1}'])
+    end()
+  })
+  pino().info(undefined, 'value %j', { a: 1 })
+})
+
+test('%j is formatted in the message of child loggers after an undefined merging object', ({ end, same }) => {
+  sink('info', (args) => {
+    same(args, [{ a: 1 }, { b: 2 }, undefined, 'value {"c":3}'])
+    end()
+  })
+  pino().child({ a: 1 }).child({ b: 2 }).info(undefined, 'value %j', { c: 3 })
+})
+
+test('%j is formatted with opts.browser.asObjectBindingsOnly after a null or undefined merging object', ({ end, is, same }) => {
+  const calls = []
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, ...args) {
+        is(o.level, 30)
+        calls.push(args)
+      }
+    }
+  })
+  instance.info(null, 'value %j', { b: 2 })
+  instance.child({ a: 1 }).info(undefined, 'value %j', { c: 3 })
+  same(calls, [[null, 'value {"b":2}'], [undefined, 'value {"c":3}']])
+  end()
+})
+
+test('opts.browser.transmit receives the unformatted %j arguments after a null merging object', ({ end, same }) => {
+  const obj = { a: 1 }
+  sink('info', (args) => {
+    same(args, [null, 'value {"a":1}'])
+  })
+  const instance = pino({
+    browser: {
+      transmit: {
+        send (level, logEvent) {
+          same(logEvent.messages, [null, 'value %j', obj])
+          end()
+        }
+      }
+    }
+  })
+  instance.info(null, 'value %j', obj)
+})
+
+test('%j does not take the opts.browser.reportCaller callsite as its value', ({ end, ok, is, same }) => {
+  sink('info', (args) => {
+    same(args.slice(0, 2), [null, 'value %j'])
+    is(args.length, 3)
+    ok(/:\d+:\d+/.test(args[2]), `callsite is the last argument: ${args[2]}`)
+    end()
+  })
+  pino({ browser: { reportCaller: true } }).info(null, 'value %j')
+})
+
+test('%j is formatted before the opts.browser.reportCaller callsite', ({ end, ok, is, same }) => {
+  sink('info', (args) => {
+    same(args.slice(0, 2), ['value %s', '{"a":1}'])
+    is(args.length, 3)
+    ok(/:\d+:\d+/.test(args[2]), `callsite is the last argument: ${args[2]}`)
+    end()
+  })
+  pino({ browser: { reportCaller: true } }).info('value %j', { a: 1 })
+})
+
+test('opts.browser.transmit receives the opts.browser.reportCaller callsite after a formatted %j', ({ end, ok, is, same }) => {
+  const obj = { a: 1 }
+  sink('info', () => {})
+  const instance = pino({
+    browser: {
+      reportCaller: true,
+      transmit: {
+        send (level, logEvent) {
+          same(logEvent.messages.slice(0, 2), ['value %j', obj])
+          is(logEvent.messages.length, 3)
+          ok(/:\d+:\d+/.test(logEvent.messages[2]), `callsite is the last message: ${logEvent.messages[2]}`)
+          end()
+        }
+      }
+    }
+  })
+  instance.info('value %j', obj)
+})
+
+test('a falsy first argument that is not null or undefined is not a merging object', ({ end, same }) => {
+  const calls = []
+  const instance = pino({
+    browser: {
+      asObjectBindingsOnly: true,
+      write (o, ...args) {
+        calls.push(args)
+      }
+    }
+  })
+  instance.info(0, 'value %j', { a: 1 })
+  instance.info(false, 'value %j', { a: 1 })
+  instance.info('', 'value %j', { a: 1 })
+  same(calls, [[0, 'value %j', { a: 1 }], [false, 'value %j', { a: 1 }], ['', 'value %j', { a: 1 }]])
+  sink('info', (args) => {
+    same(args, [0, 'value %j', { a: 1 }])
+    end()
+  })
+  pino().info(0, 'value %j', { a: 1 })
 })
 
 function levelTest (name) {
