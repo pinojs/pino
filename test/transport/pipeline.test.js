@@ -135,3 +135,36 @@ test('pino.transport with targets containing pipelines with levels defined and d
     service: 'pino' // this property was added by the transform
   })
 })
+
+test('pino.transport reports an error of a pipeline step and ends promptly', async (t) => {
+  const destination = file()
+  const transport = pino.transport({
+    targets: [
+      {
+        target: join(__dirname, '..', 'fixtures', 'to-file-transport.js'),
+        options: { destination: file() }
+      },
+      {
+        pipeline: [
+          { target: join(__dirname, '..', 'fixtures', 'transport-transform-fails.js') },
+          {
+            target: join(__dirname, '..', 'fixtures', 'to-file-transport.js'),
+            options: { destination }
+          }
+        ]
+      }
+    ]
+  })
+
+  const errored = new Promise((resolve) => transport.once('error', resolve))
+  const closed = new Promise((resolve) => transport.once('close', resolve))
+  const instance = pino(transport)
+  instance.info('hello')
+  const timer = new Promise((resolve) => setTimeout(resolve, 5000, { message: 'no error emitted' }).unref())
+  const err = await Promise.race([errored, timer])
+  assert.strictEqual(err.message, 'transform failed')
+  const start = Date.now()
+  transport.end()
+  await closed
+  assert.ok(Date.now() - start < 5000, 'end() should not wait for the 10s timeout')
+})
