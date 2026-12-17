@@ -791,7 +791,7 @@ $ node app.js | pino-cloudwatch --group my-log-group
 $ node app.js | pino-couch -U https://couch-server -d mylogs
 ```
 
-[pino-couch]: https://github.com/IBM/pino-couch
+[pino-couch]: https://www.npmjs.com/package/pino-couch
 [CouchDB]: https://couchdb.apache.org
 
 <a id="pino-datadog"></a>
@@ -872,7 +872,7 @@ https://github.com/deviantony/docker-elk to setup an ELK stack.
 <a id="pino-discord-webhook"></a>
 ### pino-discord-webhook
 
-[pino-discord-webhook](https://github.com/fabulousgk/pino-discord-webhook) is a  Pino v7+ compatible transport to forward log events to a [Discord](http://discord.com) webhook from a dedicated worker. 
+[pino-discord-webhook](https://www.npmjs.com/package/pino-discord-webhook) is a  Pino v7+ compatible transport to forward log events to a [Discord](http://discord.com) webhook from a dedicated worker. 
 
 ```js
 import pino from 'pino'
