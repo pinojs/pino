@@ -97,6 +97,31 @@ test('custom levels are inherited by children', async () => {
   assert.equal(msg, 'test')
 })
 
+test('adding a custom level to a child preserves the parent custom levels', () => {
+  const stream = sink()
+  const parent = pino({ customLevels: { notice: 35 } }, stream)
+  const child = parent.child({}, { customLevels: { audit: 45 } })
+
+  assert.equal(child.isLevelEnabled('notice'), true)
+  child.notice('ready')
+  child.audit('started')
+  assert.equal(stream.read().level, 35)
+  assert.equal(stream.read().level, 45)
+  assert.equal(parent.levels.values.audit, undefined)
+})
+
+test('a child adding a custom level inherits the parent custom threshold', () => {
+  const stream = sink()
+  const parent = pino({ level: 'notice', customLevels: { notice: 35 } }, stream)
+  const child = parent.child({}, { customLevels: { audit: 45 } })
+
+  assert.equal(child.level, 'notice')
+  child.info('filtered')
+  child.notice('ready')
+  assert.equal(stream.read().level, 35)
+  assert.equal(stream.read(), null)
+})
+
 test('custom levels can be specified on child bindings', async () => {
   const stream = sink()
   const logger = pino(stream).child({
