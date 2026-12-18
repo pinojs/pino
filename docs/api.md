@@ -342,10 +342,9 @@ Each path must be a string using a syntax that corresponds to JavaScript dot and
 
 If an object is supplied, three options can be specified:
   * `paths` (array): Required. An array of paths. See [redaction - Path Syntax ⇗](/docs/redaction.md#paths) for specifics.
-  * `censor` (String|Function|Undefined): Optional. When supplied as a String the `censor` option will overwrite keys that are to be redacted. When set to `undefined` the key will be removed entirely from the object.
-    The `censor` option may also be a mapping function. The (synchronous) mapping function has the signature `(value, path) => redactedValue` and is called with the unredacted `value` and `path` to the key being redacted, as an array. For example given a redaction path of `a.b.c` the `path` argument would be `['a', 'b', 'c']`. The value returned from the mapping function becomes the applied censor value. Default: `'[Redacted]'`
-    value synchronously.
-    Default: `'[Redacted]'`
+  * `censor` (String|Function): Optional. When supplied as a String the `censor` option will overwrite keys that are to be redacted. Default: `'[Redacted]'`.
+    The `censor` option may also be a mapping function. The (synchronous) mapping function has the signature `(value, path) => redactedValue` and is called with the unredacted `value` and `path` to the key being redacted, as an array. For example given a redaction path of `a.b.c` the `path` argument would be `['a', 'b', 'c']`. The value returned from the mapping function becomes the applied censor value. If the mapping function returns `undefined`, the key is removed entirely from the object.
+    Setting `censor` to `undefined` does not remove the key; `censor` falls back to its default value `'[Redacted]'`. Use `remove: true` to remove the key and the value.
   * `remove` (Boolean): Optional. Instead of censoring the value, remove both the key and the value. Default: `false`
 
 **WARNING**: Never allow user input to define redacted paths.
