@@ -169,3 +169,16 @@ pino.transport({
   targets: [],
   dedupe: true
 })
+
+// Caller
+pino.transport({
+  target: 'custom',
+  caller: 'file:///app/index.js'
+})
+
+pino({
+  transport: {
+    target: 'custom',
+    caller: ['file:///app/index.js']
+  }
+})

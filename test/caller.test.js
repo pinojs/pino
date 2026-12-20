@@ -65,3 +65,35 @@ test('does not resolve source maps under --enable-source-maps', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('falls back to Error.prepareStackTrace after await inside AsyncFunction', async () => {
+  const getCallers = require('../lib/caller')
+  const AsyncFunction = (async () => {}).constructor
+  const callers = await new AsyncFunction('getCallers', `
+    await null
+    return getCallers()
+  `)(getCallers)
+
+  assert.ok(Array.isArray(callers))
+  assert.ok(callers.some(f => f && f.endsWith('caller.test.js')))
+})
+
+test('falls back to Error.prepareStackTrace when util.getCallSites returns no usable scriptName', () => {
+  const getCallers = proxyquire('../lib/caller', {
+    'node:util': {
+      getCallSites: () => [
+        { scriptName: '' },
+        { scriptName: '' },
+        { scriptName: '' }
+      ]
+    }
+  })
+
+  function invoke () {
+    return getCallers()
+  }
+
+  const callers = invoke()
+  assert.ok(Array.isArray(callers))
+  assert.ok(callers.some(f => f && f.endsWith('caller.test.js')))
+})
