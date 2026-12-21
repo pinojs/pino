@@ -68,6 +68,14 @@ test('child should not share bindings of parent set after child creation', () =>
   assert.deepEqual(child.bindings(), { name: 'basicTest' })
 })
 
+test('accepts an object with a write method as the only argument', () => {
+  const lines = []
+  const instance = pino({ write (msg) { lines.push(msg) } })
+  instance.info('hello world')
+  assert.equal(lines.length, 1)
+  assert.equal(JSON.parse(lines[0]).msg, 'hello world')
+})
+
 function levelTest (name, level) {
   test(`${name} logs as ${level}`, async () => {
     const stream = sink()

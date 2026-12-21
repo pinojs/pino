@@ -118,6 +118,17 @@ test('sends to multiple streams using number levels', async () => {
   assert.equal(messageCount, 6)
 })
 
+test('accepts a multistream as the only argument', async () => {
+  let messageCount = 0
+  const stream = writeStream(function (data, enc, cb) {
+    messageCount += 1
+    cb()
+  })
+  const log = pino(multistream([{ level: 'info', stream }]))
+  log.info('message')
+  assert.equal(messageCount, 1)
+})
+
 test('level include higher levels', async () => {
   let messageCount = 0
   const stream = writeStream(function (data, enc, cb) {
