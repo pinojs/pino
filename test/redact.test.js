@@ -1017,3 +1017,65 @@ test('redact option – top level path named after an Object.prototype member', 
   assert.equal(o.constructor, '[Redacted]')
   assert.equal(o.keep, 'me')
 })
+
+test('redact – top level wildcard takes precedence over nested paths in either order', async () => {
+  for (const paths of [['*', 'a.b'], ['a.b', '*']]) {
+    const stream = sink()
+    const instance = pino({ redact: paths }, stream)
+    instance.info({ a: { b: 'secret1', c: 'secret2' }, d: 'secret3' })
+    const o = await once(stream, 'data')
+    assert.equal(o.a, '[Redacted]')
+    assert.equal(o.d, '[Redacted]')
+  }
+})
+
+test('redact.censor – top level wildcard passes the matched key name in path', async () => {
+  const stream = sink()
+  const seen = []
+  const instance = pino({
+    redact: {
+      paths: ['*'],
+      censor (value, path) {
+        seen.push(path)
+        return path.join('.')
+      }
+    }
+  }, stream)
+  const child = instance.child({ reqId: 42 })
+  child.info({ a: { nested: 1 }, b: 2, flag: true }, 'hello')
+  const o = await once(stream, 'data')
+  assert.equal(o.pid, 'pid')
+  assert.equal(o.hostname, 'hostname')
+  assert.equal(o.reqId, 'reqId')
+  assert.equal(o.a, 'a')
+  assert.equal(o.b, 'b')
+  assert.equal(o.flag, 'flag')
+  assert.equal(o.msg, 'msg')
+  assert.ok(seen.every(path => path.every(segment => typeof segment === 'string')))
+})
+
+test('redact.censor – leading wildcard nested path passes the matched top-level key name', async () => {
+  const stream = sink()
+  const seen = []
+  const instance = pino({
+    redact: {
+      paths: ['*.secret'],
+      censor (value, path) {
+        seen.push(path)
+        return `${value}:${path.join('.')}`
+      }
+    }
+  }, stream)
+  const child = instance.child({ bound: { secret: 's0' } })
+  child.info({ a: { secret: 's1', keep: 'k1' }, b: { secret: 's2' } })
+  const o = await once(stream, 'data')
+  assert.equal(o.bound.secret, 's0:bound.secret')
+  assert.equal(o.a.secret, 's1:a.secret')
+  assert.equal(o.a.keep, 'k1')
+  assert.equal(o.b.secret, 's2:b.secret')
+  assert.deepStrictEqual(seen, [
+    ['bound', 'secret'],
+    ['a', 'secret'],
+    ['b', 'secret']
+  ])
+})
