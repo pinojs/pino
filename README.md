@@ -1,4 +1,7 @@
-![banner](pino-banner.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pino-banner-dark.png">
+  <img alt="banner" src="pino-banner.png">
+</picture>
 
 # pino
 [![npm version](https://img.shields.io/npm/v/pino)](https://www.npmjs.com/package/pino)
