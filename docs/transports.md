@@ -138,13 +138,38 @@ Result:
 Summary:
 
 - Single `target`/single `pipeline`: only `logger.level` filters messages.
-- Multiple `targets`: `logger.level` is applied first, then each `targets[i].level` is applied.
-- If `targets[i].level` is missing, it defaults to `info`.
+- A single entry in `targets` without `level` also bypasses `pino.multistream`, so only `logger.level` applies.
+- With multiple `targets` (or a single entry in `targets` that sets `level`), `logger.level` is applied first, then each `targets[i].level` is applied.
+- When `pino.multistream` is used, any missing `targets[i].level` defaults to `info`.
 
 If you need `debug` (or lower) logs to reach one or more targets, set:
 
 1. `logger.level` low enough, and
 2. `level` on each target that should receive those messages.
+
+```js
+// Pitfall: top-level `level` defaults to 'info', so debug logs are dropped before reaching pino-pretty
+const droppedLogger = pino({
+  transport: {
+    targets: [
+      { target: 'pino-pretty', level: 'debug' },
+      // No level set -> defaults to 'info' even if global level is 'debug'
+      { target: 'pino/file', options: { destination: '/path/to/app.log' } }
+    ]
+  }
+})
+
+// Working: set `level` on both the logger and every target that needs debug logs
+const workingLogger = pino({
+  level: 'debug',
+  transport: {
+    targets: [
+      { target: 'pino-pretty', level: 'debug' },
+      { target: 'pino/file', level: 'debug', options: { destination: '/path/to/app.log' } }
+    ]
+  }
+})
+```
 
 If we're using custom levels, they should be passed in when using more than one transport.
 ```js
