@@ -62,6 +62,7 @@ The name of the logger. When set adds a `name` field to every JSON line logged.
 Default: `'info'`
 
 The minimum level to log: Pino will not log messages with a lower level. Setting this option reduces the load, as typically, debug and trace logs are only valid for development, and not needed in production.
+When using multiple transport targets, a log message must pass **both** this global `level` and the target's `level` (see [How level filtering works with transports](/docs/transports.md#how-level-filtering-works-with-transports)).
 
 One of `'fatal'`, `'error'`, `'warn'`, `'info'`, `'debug'`, `'trace'` or `'silent'`.
 
@@ -610,6 +611,8 @@ require('pino')({
   }
 })
 ```
+
+When configuring multiple targets (or a single target with `level` set), a log message must pass **both** the logger's top-level `level` (default `'info'`) and the target's `level` (default `'info'`). Setting `level` directly on the `transport` object is ignored. See [How level filtering works with transports](/docs/transports.md#how-level-filtering-works-with-transports).
 
 If the transport option is supplied to `pino`, a [`destination`](#destination) parameter may not also be passed as a separate argument to `pino`:
 
@@ -1320,7 +1323,7 @@ const transport = pino.transport({
     options: { destination: '/path/to/store/logs' }
   }]
 })
-pino(transport)
+pino({ level: 'trace' }, transport) // must be at least as low as the lowest target level
 ```
 
 A pipeline could also be created to transform log lines _before_ sending them:
@@ -1358,7 +1361,7 @@ const transport = pino.transport({
   }
   ]
 })
-pino(transport)
+pino({ level: 'trace' }, transport) // must be at least as low as the lowest target level
 ```
 
 If `WeakRef`, `WeakMap`, and `FinalizationRegistry` are available in the current runtime (v14.5.0+), then the thread
@@ -1401,14 +1404,14 @@ For more on transports, how they work, and how to create them see the [`Transpor
 * `target`:  The transport to pass logs through. This may be an installed module name or an absolute path.
 * `options`:  An options object which is serialized (see [Structured Clone Algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm)), passed to the worker thread, parsed and then passed to the exported transport function.
 * `worker`: [Worker thread](https://nodejs.org/api/worker_threads.html#worker_threads_new_worker_filename_options) configuration options. Additionally, the `worker` option supports `worker.autoEnd`. If this is set to `false` logs will not be flushed on process exit. It is then up to the developer to call `transport.end()` to flush logs.
-* `targets`: May be specified instead of `target`. Must be an array of transport configurations and/or pipelines. Transport configurations include the aforementioned `options` and `target` options plus a `level` option which will send only logs above a specified level to that transport. If `level` is omitted, it defaults to `info`.
+* `targets`: May be specified instead of `target`. Must be an array of transport configurations and/or pipelines. Transport configurations include the aforementioned `options` and `target` options plus a `level` option which will send only logs above a specified level to that transport. When multiple targets are configured, any omitted `level` defaults to `info`.
 * `pipeline`: May be specified instead of `target`. Must be an array of transport configurations. Transport configurations include the aforementioned `options` and `target` options. All intermediate steps in the pipeline _must_ be `Transform` streams and not `Writable`.
 * `dedupe`: See [pino.multistream options](#pino-multistream)
 
 Notes:
 - The top-level `level` in `pino.transport({ ... })` is not used for filtering.
-- With a single `target` (or a single `pipeline`), filtering is controlled by `logger.level`.
-- Per-transport level filtering is applied when using `targets` (multi-destination mode).
+- With a single `target`, a single `pipeline`, or a single entry in `targets` without `level`, filtering is controlled by `logger.level` only.
+- With multiple `targets` (or a single entry in `targets` that sets `level`), a log message must pass **both** `logger.level` (default `'info'`) and each target's `level` (default `'info'`).
 
 <a id="pino-multistream"></a>
 
