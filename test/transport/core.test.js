@@ -581,6 +581,57 @@ test('warns when custom formatters.level is incompatible with multi-target trans
   assert.equal(warnings[0].options.code, 'PINO_TRANSPORT_MULTI_TARGETS_LEVEL_FORMATTER')
 })
 
+test('passes a real level label and number to formatters.level check for multi-target transport', async (t) => {
+  const warnings = []
+  const originalEmitWarning = process.emitWarning
+  process.emitWarning = function (warning, options) {
+    warnings.push({ warning, options })
+  }
+  t.after(() => {
+    process.emitWarning = originalEmitWarning
+  })
+
+  const cases = [
+    { opts: {}, expectedLabel: 'info', expectedNumber: 30 },
+    { opts: { level: 30 }, expectedLabel: 'info', expectedNumber: 30 },
+    { opts: { level: 'silent' }, expectedLabel: 'trace', expectedNumber: 10 },
+    {
+      opts: { level: 'custom', customLevels: { custom: 35 }, useOnlyCustomLevels: true },
+      expectedLabel: 'custom',
+      expectedNumber: 35
+    }
+  ]
+
+  for (const { opts, expectedLabel, expectedNumber } of cases) {
+    const firstCall = []
+    const transport = pino.transport({
+      targets: [
+        { target: join(__dirname, '..', 'fixtures', 'noop-transport.js') },
+        { target: join(__dirname, '..', 'fixtures', 'noop-transport.js') }
+      ]
+    })
+    t.after(transport.end.bind(transport))
+
+    pino({
+      ...opts,
+      formatters: {
+        level (label, number) {
+          if (firstCall.length === 0) {
+            firstCall.push({ label, number })
+          }
+          assert.equal(typeof number, 'number')
+          assert.equal(Number.isFinite(number), true)
+          return { level: Number(number), severity: label }
+        }
+      }
+    }, transport)
+
+    assert.deepEqual(firstCall, [{ label: expectedLabel, number: expectedNumber }])
+  }
+
+  assert.equal(warnings.length, 0)
+})
+
 test('stdout in worker', async () => {
   let actual = ''
   const child = execa(process.argv[0], [join(__dirname, '..', 'fixtures', 'transport-main.js')])
