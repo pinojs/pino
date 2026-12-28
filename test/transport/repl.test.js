@@ -7,7 +7,7 @@ const proxyquire = require('proxyquire')
 test('pino.transport resolves targets in REPL', async () => {
   // Arrange
   const transport = proxyquire('../../lib/transport', {
-    './caller': () => ['node:repl']
+    './get-callers': () => ['node:repl']
   })
 
   // Act / Assert

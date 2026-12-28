@@ -2,7 +2,7 @@
 
 const os = require('node:os')
 const stdSerializers = require('pino-std-serializers')
-const caller = require('./lib/caller')
+const caller = require('./lib/get-callers')
 const redaction = require('./lib/redaction')
 const time = require('./lib/time')
 const proto = require('./lib/proto')
