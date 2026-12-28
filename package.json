@@ -12,6 +12,7 @@
     "jsdocs": "jsdoc -r bin.js browser.js file.js pino.js lib/",
     "browser-test": "airtap --local 8080 test/browser*test.js",
     "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
     "prepublishOnly": "node test/internals/version.test.js",
     "test": "npm run lint && npm run transpile && npm run borp && npm run jsdocs && jest test/jest && npm run test-types",
     "test-ci": "npm run lint && npm run transpile && npm run borp && npm run test-types",
