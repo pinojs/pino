@@ -27,7 +27,7 @@ test('returns a callstack of absolute paths', () => {
 test('pino() does not invoke caller() when transport is not configured', () => {
   let called = 0
   const pino = proxyquire('../pino', {
-    './lib/caller': () => {
+    './lib/get-callers': () => {
       called++
       return [__filename]
     }
@@ -67,7 +67,7 @@ test('does not resolve source maps under --enable-source-maps', () => {
 })
 
 test('falls back to Error.prepareStackTrace after await inside AsyncFunction', async () => {
-  const getCallers = require('../lib/caller')
+  const getCallers = require('../lib/get-callers')
   const AsyncFunction = (async () => {}).constructor
   const callers = await new AsyncFunction('getCallers', `
     await null
@@ -79,7 +79,7 @@ test('falls back to Error.prepareStackTrace after await inside AsyncFunction', a
 })
 
 test('falls back to Error.prepareStackTrace when util.getCallSites returns no usable scriptName', () => {
-  const getCallers = proxyquire('../lib/caller', {
+  const getCallers = proxyquire('../lib/get-callers', {
     'node:util': {
       getCallSites: () => [
         { scriptName: '' },
