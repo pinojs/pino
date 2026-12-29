@@ -159,3 +159,6 @@ CLAUDE.md
 .agents
 .pi
 AGENTS.md
+
+# jsdoc output
+out/

@@ -9,7 +9,8 @@ module.exports = defineConfig([
   }),
   globalIgnores([
     'test/fixtures/syntax-error-esm.mjs',
-    'test/fixtures/ts/*cjs'
+    'test/fixtures/ts/*cjs',
+    'out/'
   ]),
   {
     rules: {

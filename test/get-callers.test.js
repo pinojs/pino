@@ -21,13 +21,13 @@ test('returns a callstack of absolute paths', () => {
   assert.match(callers[4], /^[/\\]fixtures[/\\]caller-loop\.js$/)
   assert.match(callers[5], /^[/\\]fixtures[/\\]caller-loop\.js$/)
   assert.match(callers[6], /^[/\\]fixtures[/\\]caller-loop\.js$/)
-  assert.match(callers[7], /^[/\\]caller\.test\.js$/)
+  assert.match(callers[7], /^[/\\]get-callers\.test\.js$/)
 })
 
 test('pino() does not invoke caller() when transport is not configured', () => {
   let called = 0
   const pino = proxyquire('../pino', {
-    './lib/caller': () => {
+    './lib/get-callers': () => {
       called++
       return [__filename]
     }
@@ -42,7 +42,7 @@ test('does not resolve source maps under --enable-source-maps', () => {
   try {
     const jsFile = join(dir, 'entry.cjs')
     const mapFile = join(dir, 'entry.cjs.map')
-    const callerPath = JSON.stringify(join(__dirname, '..', 'lib', 'caller.js'))
+    const callerPath = JSON.stringify(join(__dirname, '..', 'lib', 'get-callers.js'))
 
     writeFileSync(mapFile, JSON.stringify({
       version: 3,
@@ -67,7 +67,7 @@ test('does not resolve source maps under --enable-source-maps', () => {
 })
 
 test('falls back to Error.prepareStackTrace after await inside AsyncFunction', async () => {
-  const getCallers = require('../lib/caller')
+  const getCallers = require('../lib/get-callers')
   const AsyncFunction = (async () => {}).constructor
   const callers = await new AsyncFunction('getCallers', `
     await null
@@ -75,11 +75,11 @@ test('falls back to Error.prepareStackTrace after await inside AsyncFunction', a
   `)(getCallers)
 
   assert.ok(Array.isArray(callers))
-  assert.ok(callers.some(f => f && f.endsWith('caller.test.js')))
+  assert.ok(callers.some(f => f && f.endsWith('get-callers.test.js')))
 })
 
 test('falls back to Error.prepareStackTrace when util.getCallSites returns no usable scriptName', () => {
-  const getCallers = proxyquire('../lib/caller', {
+  const getCallers = proxyquire('../lib/get-callers', {
     'node:util': {
       getCallSites: () => [
         { scriptName: '' },
@@ -95,5 +95,5 @@ test('falls back to Error.prepareStackTrace when util.getCallSites returns no us
 
   const callers = invoke()
   assert.ok(Array.isArray(callers))
-  assert.ok(callers.some(f => f && f.endsWith('caller.test.js')))
+  assert.ok(callers.some(f => f && f.endsWith('get-callers.test.js')))
 })
