@@ -350,3 +350,24 @@ test('non overridden serializers are available in the children', ({ end, is }) =
   parent.fatal({ onlyChild: 'test' })
   end()
 })
+
+test('grandchild inherits immediate parent serializer when adding another one', ({ end, is }) => {
+  const root = pino({
+    serializers: {
+      route: (v) => 'root:' + v
+    },
+    browser: {
+      serialize: true,
+      write (o) {
+        is(o.route, 'parent:a')
+        is(o.count, 3)
+        end()
+      }
+    }
+  })
+
+  const parent = root.child({}, { serializers: { route: (v) => 'parent:' + v } })
+  const nested = parent.child({}, { serializers: { count: (v) => v + 1 } })
+
+  nested.info({ route: 'a', count: 2 })
+})

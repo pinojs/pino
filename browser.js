@@ -224,7 +224,7 @@ function pino (opts) {
     }
     const childOptionsSerializers = childOptions.serializers
     if (serialize && childOptionsSerializers) {
-      var childSerializers = Object.assign({}, serializers, childOptionsSerializers)
+      var childSerializers = Object.assign({}, this.serializers, childOptionsSerializers)
       var childSerialize = opts.browser.serialize === true
         ? Object.keys(childSerializers)
         : serialize
