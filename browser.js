@@ -348,11 +348,12 @@ function set (self, opts, rootLogger, level) {
     if (methodValue < transmitValue) return
   }
 
+  const bindings = getBindingChain(self)
+
   // make sure the log format is correct
-  self[level] = createWrap(self, opts, rootLogger, level)
+  self[level] = createWrap(self, opts, rootLogger, level, bindings.length)
 
   // prepend bindings if it is not the root logger
-  const bindings = getBindingChain(self)
   if (bindings.length === 0) {
     // early exit in case for rootLogger
     return
@@ -366,7 +367,7 @@ function prependBindingsInArguments (bindings, logFunc) {
   }
 }
 
-function createWrap (self, opts, rootLogger, level) {
+function createWrap (self, opts, rootLogger, level, bindingsCount) {
   return (function (write) {
     return function LOG () {
       const ts = opts.timestamp()
@@ -379,8 +380,12 @@ function createWrap (self, opts, rootLogger, level) {
         applySerializers(args, this._serialize, this.serializers, this._stdErrSerialize)
         argsIsSerialized = true
       }
+      // the message follows the bindings and an optional merging object,
+      // which, as in Node, can also be null or undefined
+      let msgIndex = bindingsCount
+      if (args[msgIndex] === undefined || typeof args[msgIndex] === 'object') msgIndex++
       if (opts.asObject || opts.formatters) {
-        const out = asObject(this, level, args, ts, opts)
+        const out = asObject(this, level, args, ts, opts, msgIndex)
         if (opts.reportCaller && out && out.length > 0 && out[0] && typeof out[0] === 'object') {
           try {
             const caller = getCallerLocation()
@@ -389,13 +394,18 @@ function createWrap (self, opts, rootLogger, level) {
         }
         write.call(proto, ...out)
       } else {
+        // format before the caller is appended, so `%j` cannot take it as its value
+        const out = formatJson(args, msgIndex)
         if (opts.reportCaller) {
           try {
             const caller = getCallerLocation()
-            if (caller) args.push(caller)
+            if (caller) {
+              args.push(caller)
+              if (out !== args) out.push(caller)
+            }
           } catch (e) {}
         }
-        write.apply(proto, args)
+        write.apply(proto, out)
       }
 
       if (opts.transmit) {
@@ -417,7 +427,7 @@ function createWrap (self, opts, rootLogger, level) {
   })(self[baseLogFunctionSymbol][level])
 }
 
-function asObject (logger, level, args, ts, opts) {
+function asObject (logger, level, args, ts, opts, msgIndex) {
   const {
     level: levelFormatter,
     log: logObjectFormatter = (obj) => obj
@@ -451,7 +461,8 @@ function asObject (logger, level, args, ts, opts) {
     if (opts.redactFn) {
       formattedLogObject = opts.redactFn(formattedLogObject)
     }
-    return [formattedLogObject, ...argsCloned]
+    // the merged bindings and object were shifted out of argsCloned
+    return [formattedLogObject, ...formatJson(argsCloned, msgIndex - (args.length - argsCloned.length))]
   } else {
     // deliberate, catching objects, arrays
     if (msg !== null && typeof msg === 'object') {
@@ -468,6 +479,45 @@ function asObject (logger, level, args, ts, opts) {
     }
     return [formattedLogObject]
   }
+}
+
+// Consoles do not support `%j`, so it is formatted here with
+// quick-format-unescaped, as pino does in Node. Every other specifier and its
+// argument is left for the console. When the message is the first argument,
+// which is the only one the console formats, `%j` becomes `%s` with the JSON
+// as its argument, so the JSON is not parsed for specifiers. After bindings or
+// a merging object the console does not format the message, so the JSON is
+// inlined.
+function formatJson (args, index) {
+  if (args.length <= index + 1) return args
+  const msg = args[index]
+  if (typeof msg !== 'string' || msg.indexOf('%j') === -1) return args
+  const inline = index > 0
+  const out = args.slice(0, index + 1)
+  let str = ''
+  let lastPos = 0
+  let a = index + 1
+  for (let i = 0; i < msg.length - 1 && a < args.length; i++) {
+    if (msg.charCodeAt(i) !== 37) continue // '%'
+    const type = msg[i + 1]
+    if (type === '%') {
+      i++
+    } else if ('sdifoOcj'.indexOf(type) !== -1) {
+      const arg = args[a++]
+      if (type === 'j') {
+        const json = format('%j', [arg])
+        str += msg.slice(lastPos, i) + (inline ? json : '%s')
+        lastPos = i + 2
+        if (!inline) out.push(json)
+      } else {
+        out.push(arg)
+      }
+      i++
+    }
+  }
+  out[index] = str + msg.slice(lastPos)
+  for (; a < args.length; a++) out.push(args[a])
+  return out
 }
 
 function applySerializers (args, serialize, serializers, stdErrSerialize) {
