@@ -77,3 +77,29 @@ test('thread-stream async flush should call the passed callback', async () => {
   // Restore the unref'd state so the test process can exit cleanly.
   transport.unref()
 })
+
+test('flush waits for a single level-filtered target', async (t) => {
+  const destination = file()
+  const transport = pino.transport({
+    targets: [{
+      target: 'pino/file',
+      level: 'info',
+      options: { destination, minLength: 4096 }
+    }]
+  })
+  t.after(transport.end.bind(transport))
+
+  await once(transport, 'ready')
+  transport.ref()
+
+  const instance = pino(transport)
+  const flush = promisify(instance.flush).bind(instance)
+
+  instance.debug('filtered')
+  instance.info('marker')
+  await flush()
+
+  const output = await readFile(destination, 'utf8')
+  const records = output.trim().split('\n').map(JSON.parse)
+  assert.deepEqual(records.map(({ msg }) => msg), ['marker'])
+})
