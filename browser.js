@@ -180,7 +180,9 @@ function pino (opts) {
     this[ownBindingsSymbol] = Object.assign({}, this[ownBindingsSymbol], newBindings)
     this[bindingsSymbol] = Object.assign({}, this[bindingsSymbol], newBindings)
     if (this._logEvent) {
-      this._logEvent.bindings.push(newBindings)
+      // a new array, so a logEvent already handed to send() keeps the
+      // bindings it was logged with
+      this._logEvent.bindings = this._logEvent.bindings.concat(newBindings)
     }
     // reassigning the level rebuilds the log functions so the updated
     // bindings are prepended to subsequent log calls

@@ -97,3 +97,25 @@ test('setBindings bindings are transmitted', ({ end, same }) => {
   instance.info('test')
   end()
 })
+
+test('setBindings does not change the bindings of a logEvent already sent', ({ end, same }) => {
+  const sent = []
+  const instance = pino({
+    browser: {
+      transmit: {
+        send (level, logEvent) {
+          sent.push(logEvent)
+        }
+      }
+    }
+  })
+
+  instance.setBindings({ user: 'a' })
+  instance.info('first')
+  instance.setBindings({ user: 'b' })
+  instance.info('second')
+
+  same(sent[0].bindings, [{ user: 'a' }])
+  same(sent[1].bindings, [{ user: 'a' }, { user: 'b' }])
+  end()
+})
