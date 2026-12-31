@@ -43,7 +43,14 @@
     loadSidebar: 'docsify/sidebar.md',
     repo: 'https://github.com/pinojs/pino',
     auto2top: true,
-    ga: 'UA-103155139-1'
+    ga: 'UA-103155139-1',
+    plugins: [
+      // This site has only a light theme: drop the dark-theme image sources
+      // the README carries for GitHub.
+      function lightImagesOnly (hook) {
+        hook.beforeEach((content) => content.replace(/<source media="\(prefers-color-scheme: dark\)"[^>]*>/g, ''))
+      }
+    ]
   }
 </script>
 <script src="//unpkg.com/docsify/lib/docsify.min.js"></script>
