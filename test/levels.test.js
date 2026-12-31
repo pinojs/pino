@@ -177,6 +177,56 @@ test('set silent via Infinity', async () => {
   })
 })
 
+test('silent level with levelComparison DESC', async () => {
+  const stream = sink()
+  const instance = pino({
+    level: 'silent',
+    levelComparison: 'DESC'
+  }, stream)
+
+  Object.keys(pino.levels.values).forEach((level) => {
+    instance[level]('hello world')
+  })
+  assert.equal(stream.read(), null)
+})
+
+test('silent level with levelComparison DESC and custom levels only', async () => {
+  const customLevels = { debug: 3, info: 2, warn: 1 }
+  const stream = sink()
+  const instance = pino({
+    level: 'silent',
+    levelComparison: 'DESC',
+    customLevels,
+    useOnlyCustomLevels: true
+  }, stream)
+
+  Object.keys(customLevels).forEach((level) => {
+    instance[level]('hello world')
+  })
+  assert.equal(stream.read(), null)
+})
+
+test('changing level from info to silent and back with levelComparison DESC', async () => {
+  const customLevels = { debug: 3, info: 2, warn: 1 }
+  const stream = sink()
+  const instance = pino({
+    level: 'info',
+    levelComparison: 'DESC',
+    customLevels,
+    useOnlyCustomLevels: true
+  }, stream)
+
+  instance.level = 'silent'
+  instance.warn('hello world')
+  let result = stream.read()
+  assert.equal(result, null)
+
+  instance.level = 'info'
+  instance.info('hello world')
+  result = await once(stream, 'data')
+  check(assert.equal, result, 2, 'hello world')
+})
+
 test('exposed levels', async () => {
   assert.deepEqual(Object.keys(pino.levels.values), [
     'trace',

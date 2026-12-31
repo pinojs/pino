@@ -143,6 +143,16 @@ describe('Descending levels suite', () => {
     assert.equal(false, log.isLevelEnabled('trace'))
   })
 
+  test('silent disables every level', async () => {
+    const log = pino({ level: 'silent', levelComparison, customLevels, useOnlyCustomLevels: true })
+    assert.equal(false, log.isLevelEnabled('fatal'))
+    assert.equal(false, log.isLevelEnabled('trace'))
+    log.level = 'debug'
+    assert.equal(true, log.isLevelEnabled('debug'))
+    log.level = 'silent'
+    assert.equal(false, log.isLevelEnabled('debug'))
+  })
+
   test('can check if custom level is enabled', async () => {
     const log = pino({
       levelComparison,
