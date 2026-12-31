@@ -220,7 +220,7 @@ for more.
 <a id="windows"></a>
 ## Unicode and Windows terminal
 
-Pino uses [sonic-boom](https://github.com/mcollina/sonic-boom) to speed
+Pino uses [sonic-boom](https://github.com/pinojs/sonic-boom) to speed
 up logging. Internally, it uses [`fs.write`](https://nodejs.org/dist/latest-v10.x/docs/api/fs.html#fs_fs_write_fd_string_position_encoding_callback) to write log lines directly to a file
 descriptor. On Windows, Unicode output is not handled properly in the
 terminal (both `cmd.exe` and PowerShell), and as such the output could

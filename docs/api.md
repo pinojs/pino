@@ -1279,13 +1279,13 @@ const logger4 = pino(pino.destination({
 The `pino.destination` method may be passed a file path or a numerical file descriptor.
 By default, `pino.destination` will use `process.stdout.fd` (1) as the file descriptor.
 
-`pino.destination` is implemented on [`sonic-boom` ⇗](https://github.com/mcollina/sonic-boom).
+`pino.destination` is implemented on [`sonic-boom` ⇗](https://github.com/pinojs/sonic-boom).
 
 A `pino.destination` instance can also be used to reopen closed files
 (for example, for some log rotation scenarios), see [Reopening log files](/docs/help.md#reopening).
 
 * See [`destination` parameter](#destination)
-* See [`sonic-boom` ⇗](https://github.com/mcollina/sonic-boom)
+* See [`sonic-boom` ⇗](https://github.com/pinojs/sonic-boom)
 * See [Reopening log files](/docs/help.md#reopening)
 * See [Asynchronous Logging ⇗](/docs/asynchronous.md)
 
@@ -1394,7 +1394,7 @@ Error events are not recoverable.
 For more on transports, how they work, and how to create them see the [`Transports documentation`](/docs/transports.md).
 
 * See [`Transports`](/docs/transports.md)
-* See [`thread-stream` ⇗](https://github.com/mcollina/thread-stream)
+* See [`thread-stream` ⇗](https://github.com/pinojs/thread-stream)
 
 #### Options
 
