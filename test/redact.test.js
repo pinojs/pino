@@ -1017,3 +1017,39 @@ test('redact option – top level path named after an Object.prototype member', 
   assert.equal(o.constructor, '[Redacted]')
   assert.equal(o.keep, 'me')
 })
+
+test('redact – a wildcard does not match part of a key (issue #1392)', async () => {
+  // `*` stands in for a whole path segment. Mixed with other characters it is
+  // read literally, so these paths only match keys with an asterisk in them.
+  const stream = sink()
+  const instance = pino({ redact: ['*secret', 'pass*', 'user.*_token'] }, stream)
+  instance.info({
+    my_secret: 'a',
+    password: 'b',
+    '*secret': 'c',
+    'pass*': 'd',
+    user: { api_token: 'e', '*_token': 'f' }
+  })
+  const o = await once(stream, 'data')
+  assert.equal(o.my_secret, 'a')
+  assert.equal(o.password, 'b')
+  assert.equal(o['*secret'], '[Redacted]')
+  assert.equal(o['pass*'], '[Redacted]')
+  assert.equal(o.user.api_token, 'e')
+  assert.equal(o.user['*_token'], '[Redacted]')
+})
+
+test('redact – partial key matching with a wildcard and a censor function (issue #1392)', async () => {
+  const stream = sink()
+  const instance = pino({
+    redact: {
+      paths: ['user.*'],
+      censor: (value, path) => {
+        return path[path.length - 1].endsWith('_secret') ? '[Redacted]' : value
+      }
+    }
+  }, stream)
+  instance.info({ user: { my_secret: 'a', another_secret: 'b', name: 'c' } })
+  const o = await once(stream, 'data')
+  assert.deepEqual(o.user, { my_secret: '[Redacted]', another_secret: '[Redacted]', name: 'c' })
+})

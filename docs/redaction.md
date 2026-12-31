@@ -98,7 +98,8 @@ The syntax for paths supplied to the `redact` option conform to the syntax in pa
 in standard ECMAScript, with two additions:
 
 * paths may start with bracket notation
-* paths may contain the asterisk `*` to denote a wildcard
+* paths may contain the asterisk `*` to denote a wildcard, which matches a
+  whole path segment (see [Wildcards](#wildcards))
 * paths are **case sensitive**
 
 By way of example, the following are all valid paths:
@@ -108,6 +109,48 @@ By way of example, the following are all valid paths:
 * `["a-b"].c`
 * `a.b.*`
 * `a[*].b`
+
+### Wildcards
+
+A wildcard stands in for one **whole** path segment: every key of an object, or
+every index of an array. It is not a glob and it does not match part of a key
+name. An asterisk that is mixed with other characters in a segment is read
+literally, so no error is raised and nothing extra is redacted:
+
+```js
+const logger = require('pino')({ redact: ['*secret', 'user.*_token'] })
+logger.info({ my_secret: 'a', user: { api_token: 'b' } })
+// {"level":30,...,"my_secret":"a","user":{"api_token":"b"}}
+```
+
+Here `*secret` only matches a key that is literally named `*secret`, and
+`user.*_token` only matches a key literally named `*_token` inside `user`.
+
+To redact keys that share a prefix or a suffix, list each key explicitly:
+
+```js
+const logger = require('pino')({
+  redact: ['my_secret', 'my_other_secret', 'another_secret']
+})
+```
+
+When the keys are not known in advance and live in a nested object, a
+whole-segment wildcard may be combined with a `censor` function that inspects
+the last element of the `path` and returns the original value for keys that
+should be kept:
+
+```js
+const logger = require('pino')({
+  redact: {
+    paths: ['user.*'],
+    censor: (value, path) => {
+      return path[path.length - 1].endsWith('_secret') ? '[Redacted]' : value
+    }
+  }
+})
+logger.info({ user: { my_secret: 'a', name: 'b' } })
+// {"level":30,...,"user":{"my_secret":"[Redacted]","name":"b"}}
+```
 
 ## Overhead
 
