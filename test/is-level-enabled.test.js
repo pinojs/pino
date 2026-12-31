@@ -29,6 +29,13 @@ describe('Default levels suite', () => {
     assert.equal(true, log.isLevelEnabled('debug'))
   })
 
+  test('silent is never enabled', async () => {
+    const log = pino({ level: 'trace' })
+    assert.equal(false, log.isLevelEnabled('silent'))
+    log.level = 'silent'
+    assert.equal(false, log.isLevelEnabled('silent'))
+  })
+
   test('can check if level enabled after level set', async () => {
     const log = pino()
     assert.equal(false, log.isLevelEnabled('debug'))
