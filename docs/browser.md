@@ -29,7 +29,9 @@ The following statics are available in Node.js only:
 | [`pino.multistream()`](/docs/api.md#pino-multistream) | Fans out to multiple destination streams. |
 
 `pino.levels`, `pino.stdSerializers` and `pino.stdTimeFunctions` are available in
-both environments.
+both environments. Top-level [`hooks.logMethod`](/docs/api.md#logmethod) is also
+supported in the browser, while [`hooks.streamWrite`](/docs/api.md#streamWrite)
+is Node.js-only.
 
 ### Methods that are no-ops in the browser
 

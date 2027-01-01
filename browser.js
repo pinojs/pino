@@ -148,7 +148,8 @@ function pino (opts) {
     timestamp: getTimeFunction(opts),
     messageKey: opts.messageKey || 'msg',
     onChild: opts.onChild || noop,
-    redactFn
+    redactFn,
+    logMethod: opts.hooks && typeof opts.hooks.logMethod === 'function' ? opts.hooks.logMethod : undefined
   }
   logger.levels = getLevels(opts)
   logger.level = level
@@ -353,16 +354,24 @@ function set (self, opts, rootLogger, level) {
 
   // prepend bindings if it is not the root logger
   const bindings = getBindingChain(self)
-  if (bindings.length === 0) {
-    // early exit in case for rootLogger
-    return
+  if (bindings.length > 0) {
+    self[level] = prependBindingsInArguments(bindings, self[level])
   }
-  self[level] = prependBindingsInArguments(bindings, self[level])
+
+  if (opts.logMethod) {
+    self[level] = wrapWithLogMethodHook(opts.logMethod, self[level], levelToValue(level, rootLogger))
+  }
 }
 
 function prependBindingsInArguments (bindings, logFunc) {
-  return function () {
+  return function LOG () {
     return logFunc.apply(this, [...bindings, ...arguments])
+  }
+}
+
+function wrapWithLogMethodHook (hook, logFunc, levelVal) {
+  return function hookWrappedLog (...args) {
+    hook.call(this, args, logFunc, levelVal)
   }
 }
 
