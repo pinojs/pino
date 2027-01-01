@@ -96,6 +96,7 @@ function pino (opts) {
 
   const transmit = opts.browser.transmit
   if (transmit && typeof transmit.send !== 'function') { throw Error('pino: transmit option must have a send function') }
+  if (opts.mixin && typeof opts.mixin !== 'function') { throw Error(`Unknown mixin type "${typeof opts.mixin}" - expected "function"`) }
 
   const proto = opts.browser.write || _console
   if (opts.browser.write) opts.browser.asObject = true
@@ -148,7 +149,9 @@ function pino (opts) {
     timestamp: getTimeFunction(opts),
     messageKey: opts.messageKey || 'msg',
     onChild: opts.onChild || noop,
-    redactFn
+    redactFn,
+    mixin: opts.mixin,
+    mixinMergeStrategy: opts.mixinMergeStrategy || defaultMixinMergeStrategy
   }
   logger.levels = getLevels(opts)
   logger.level = level
@@ -348,11 +351,12 @@ function set (self, opts, rootLogger, level) {
     if (methodValue < transmitValue) return
   }
 
+  const bindings = getBindingChain(self)
+
   // make sure the log format is correct
-  self[level] = createWrap(self, opts, rootLogger, level)
+  self[level] = createWrap(self, opts, rootLogger, level, bindings.length)
 
   // prepend bindings if it is not the root logger
-  const bindings = getBindingChain(self)
   if (bindings.length === 0) {
     // early exit in case for rootLogger
     return
@@ -366,7 +370,7 @@ function prependBindingsInArguments (bindings, logFunc) {
   }
 }
 
-function createWrap (self, opts, rootLogger, level) {
+function createWrap (self, opts, rootLogger, level, bindingsCount) {
   return (function (write) {
     return function LOG () {
       const ts = opts.timestamp()
@@ -374,13 +378,29 @@ function createWrap (self, opts, rootLogger, level) {
       const proto = (Object.getPrototypeOf && Object.getPrototypeOf(this) === _console) ? _console : this
       for (var i = 0; i < args.length; i++) args[i] = arguments[i]
 
+      let extraObjects = 0
+      if (opts.mixin) {
+        const firstUserArg = args[bindingsCount]
+        const hasMergeObject = firstUserArg !== null && typeof firstUserArg === 'object' && !(firstUserArg instanceof Error)
+        const mergeObject = hasMergeObject ? firstUserArg : {}
+        const merged = opts.mixinMergeStrategy(mergeObject, opts.mixin(mergeObject, rootLogger.levels.values[level], this))
+        if (hasMergeObject) {
+          args[bindingsCount] = merged
+        } else {
+          args.splice(bindingsCount, 0, merged)
+          if (firstUserArg instanceof Error) {
+            extraObjects = 1
+          }
+        }
+      }
+
       var argsIsSerialized = false
       if (opts.serialize) {
         applySerializers(args, this._serialize, this.serializers, this._stdErrSerialize)
         argsIsSerialized = true
       }
       if (opts.asObject || opts.formatters) {
-        const out = asObject(this, level, args, ts, opts)
+        const out = asObject(this, level, args, ts, opts, bindingsCount, extraObjects)
         if (opts.reportCaller && out && out.length > 0 && out[0] && typeof out[0] === 'object') {
           try {
             const caller = getCallerLocation()
@@ -417,7 +437,7 @@ function createWrap (self, opts, rootLogger, level) {
   })(self[baseLogFunctionSymbol][level])
 }
 
-function asObject (logger, level, args, ts, opts) {
+function asObject (logger, level, args, ts, opts, bindingsCount, extraObjects) {
   const {
     level: levelFormatter,
     log: logObjectFormatter = (obj) => obj
@@ -426,8 +446,7 @@ function asObject (logger, level, args, ts, opts) {
   let msg = argsCloned[0]
   const logObject = {}
 
-  let lvl = (logger._childLevel | 0) + 1
-  if (lvl < 1) lvl = 1
+  let lvl = Math.max((logger._childLevel | 0) + 1, bindingsCount + 1) + extraObjects
 
   if (ts) {
     logObject.time = ts
@@ -546,6 +565,10 @@ function getTimeFunction (opts) {
     return nullTime
   }
   return epochTime
+}
+
+function defaultMixinMergeStrategy (mergeObject, mixinObject) {
+  return Object.assign(mixinObject, mergeObject)
 }
 
 function mock () { return {} }

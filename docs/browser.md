@@ -339,3 +339,13 @@ const pino = require('pino')({browser: {disabled: true}})
 
 The `disabled` option will disable logging in browser if set
 to `true`, by default it is set to `false`.
+
+### `mixin` and `mixinMergeStrategy` (top-level options)
+
+The top-level [`mixin`](/docs/api.md#opt-mixin) and
+[`mixinMergeStrategy`](/docs/api.md#opt-mixin-merge-strategy) options are also
+supported in the browser. For each active log call, `mixin(mergeObject, level, logger)`
+is invoked with the merging object (or `{}` when none is provided), the numeric
+level value, and the logger instance (root or child), and its return value is
+merged using `mixinMergeStrategy` (defaulting to giving the logged object priority
+over the mixin object).
