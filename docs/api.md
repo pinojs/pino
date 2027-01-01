@@ -634,6 +634,26 @@ const parent = require('pino')({ onChild: (instance) => {
 parent.child(bindings)
 ```
 
+#### `flatChildren` (Boolean)
+
+Default: `false` (Node.js only)
+
+Use this when each request creates a logger and then creates more loggers
+from it. A child created without options can reuse its parent's prototype
+when the parent only adds bindings. This avoids creating a new prototype
+for every request.
+
+```js
+const log = require('pino')({ flatChildren: true })
+const request = log.child({ reqId: 1 })
+const operation = request.child({ opId: 2 })
+operation.info('done') // Includes both reqId and opId.
+```
+
+In this example, `operation` follows changes to `log.level`. Later changes
+to `request.level` or `request.info` do not affect `operation`. Leave this
+option off if you rely on those changes propagating. Customized parents
+and loggers with an `onChild` callback retain normal inheritance.
 
 <a id="destination"></a>
 ### `destination` (Number | String | Object | DestinationStream | SonicBoomOpts | WritableStream)
