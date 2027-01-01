@@ -484,6 +484,8 @@ const withChildCallback = pino({
 })
 withChildCallback.onChild = (child: Logger) => {}
 
+pino({ flatChildren: true }).child({ reqId: 1 }).child({ opId: 2 }).info('done')
+
 pino({
   crlf: true
 })

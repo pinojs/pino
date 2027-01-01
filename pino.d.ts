@@ -707,6 +707,12 @@ declare namespace pino {
     onChild?: OnChildCallback<CustomLevels>;
 
     /**
+       * Let nested loggers skip parents that only add bindings. Subsequent changes
+       * to a skipped parent do not affect existing children. Node.js only. Default: `false`.
+       */
+    flatChildren?: boolean;
+
+    /**
        * logs newline delimited JSON with `\r\n` instead of `\n`. Default: `false`.
        */
     crlf?: boolean;

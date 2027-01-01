@@ -226,7 +226,7 @@ function pino (...args) {
     [msgPrefixSym]: msgPrefix
   })
 
-  Object.setPrototypeOf(instance, proto())
+  Object.setPrototypeOf(instance, proto(opts.flatChildren))
 
   genLsCache(instance)
 

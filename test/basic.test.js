@@ -68,6 +68,66 @@ test('child should not share bindings of parent set after child creation', () =>
   assert.deepEqual(child.bindings(), { name: 'basicTest' })
 })
 
+test('flatChildren skips plain parents and keeps their serialized bindings', () => {
+  const lines = []
+  const root = pino({
+    flatChildren: true,
+    timestamp: false,
+    formatters: { bindings: () => ({ app: 'test' }) },
+    serializers: { reqId: id => 'r' + id },
+    redact: ['token']
+  }, { write: line => lines.push(line) })
+  const request = root.child({ reqId: 1 })
+  request.setBindings({ token: 'secret' })
+  const operation = request.child({ opId: 2 })
+  const retry = operation.child({ attempt: 3 })
+  assert.strictEqual(Object.getPrototypeOf(operation), root)
+  assert.strictEqual(Object.getPrototypeOf(retry), root)
+  assert.deepStrictEqual(request.bindings(), { app: 'test', reqId: 'r1', token: '[Redacted]' })
+  retry.info('done')
+  assert.deepStrictEqual(lines, [
+    '{"level":30,"app":"test","reqId":"r1","token":"[Redacted]","opId":2,"attempt":3,"msg":"done"}\n'
+  ])
+  assert.throws(() => request.child(), /missing bindings/)
+})
+
+test('only flat children skip later changes to the intermediate parent', () => {
+  for (const flatChildren of [false, true]) {
+    const root = pino({ flatChildren })
+    const request = root.child({ reqId: 1 })
+    const operation = request.child({ opId: 2 })
+    root.level = 'debug'
+    assert.strictEqual(operation.level, 'debug')
+    request.level = 'silent'
+    assert.strictEqual(operation.level, flatChildren ? 'debug' : 'silent')
+    request.info = () => 'custom'
+    assert.strictEqual(operation.info, flatChildren ? root.info : request.info)
+    assert.strictEqual(request.child({ opId: 3 }).level, 'silent')
+  }
+})
+
+test('flatChildren keeps customizations and child options in the prototype chain', () => {
+  const root = pino({ flatChildren: true })
+  const request = root.child({ reqId: 1 })
+  const prefixed = request.child({}, { msgPrefix: 'prefix ' })
+  assert.strictEqual(Object.getPrototypeOf(prefixed), request)
+  const nested = prefixed.child({}).child({})
+  assert.strictEqual(Object.getPrototypeOf(nested), prefixed)
+  assert.strictEqual(nested.msgPrefix, 'prefix ')
+  const formatted = root.child({}, { formatters: { log: obj => obj } })
+  assert.strictEqual(Object.getPrototypeOf(formatted.child({})), formatted)
+})
+
+test('flatChildren respects an onChild callback installed after creation', () => {
+  const root = pino({ flatChildren: true })
+  const request = root.child({ reqId: 1 })
+  const seen = []
+  root.onChild = child => seen.push(child.bindings())
+  const operation = request.child({ opId: 2 })
+  assert.strictEqual(Object.getPrototypeOf(operation), request)
+  assert.deepStrictEqual(seen, [{ reqId: 1, opId: 2 }])
+})
+
 function levelTest (name, level) {
   test(`${name} logs as ${level}`, async () => {
     const stream = sink()
