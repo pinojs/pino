@@ -8,7 +8,6 @@ const fs = require('node:fs')
 const dest = fs.createWriteStream('/dev/null')
 const plogNodeStream = pino(dest)
 const plogDest = pino(pino.destination(('/dev/null')))
-const plogFlat = pino({ flatChildren: true }, pino.destination('/dev/null'))
 delete require.cache[require.resolve('../')]
 const plogMinLength = require('../')(pino.destination({ dest: '/dev/null', sync: false, minLength: 4096 }))
 
@@ -60,18 +59,6 @@ const run = bench([
     for (var i = 0; i < max; i++) {
       child.info({ hello: 'world' })
     }
-    setImmediate(cb)
-  },
-  function benchPinoNestedCreation (cb) {
-    const request = plogDest.child({ reqId: 1 })
-    request.child({ opId: 2 }).info('operation')
-    request.info('complete')
-    setImmediate(cb)
-  },
-  function benchPinoFlatNestedCreation (cb) {
-    const request = plogFlat.child({ reqId: 1 })
-    request.child({ opId: 2 }).info('operation')
-    request.info('complete')
     setImmediate(cb)
   },
   function benchPinoCreationWithOption (cb) {
