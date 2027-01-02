@@ -262,6 +262,89 @@ test('Formatters without bindings in child logger', async () => {
   })
 })
 
+test('level formatter in child logger', async () => {
+  const stream = sink()
+  const logger = pino(stream)
+  const child = logger.child({ foo: 'bar' }, {
+    formatters: {
+      level (label) {
+        return { severity: label.toUpperCase() }
+      }
+    }
+  })
+  const grandchild = child.child({ baz: 'qux' })
+
+  const parentLog = once(stream, 'data')
+  logger.info('from parent')
+  const parentData = await parentLog
+  assert.equal(parentData.level, 30)
+  assert.equal(parentData.severity, undefined)
+
+  const childLog = once(stream, 'data')
+  child.info('from child')
+  const childData = await childLog
+  assert.equal(childData.severity, 'INFO')
+  assert.equal(childData.level, undefined)
+  assert.equal(childData.foo, 'bar')
+
+  const grandchildLog = once(stream, 'data')
+  grandchild.warn('from grandchild')
+  const grandchildData = await grandchildLog
+  assert.equal(grandchildData.severity, 'WARN')
+  assert.equal(grandchildData.level, undefined)
+  assert.equal(grandchildData.foo, 'bar')
+  assert.equal(grandchildData.baz, 'qux')
+})
+
+test('level formatter in child logger overrides parent level formatter', async () => {
+  const stream = sink()
+  const logger = pino({
+    formatters: {
+      level (label) {
+        return { level: label }
+      }
+    }
+  }, stream)
+  const child = logger.child({ foo: 'bar' }, {
+    formatters: {
+      level (label, number) {
+        return { level: `${label}:${number}` }
+      }
+    }
+  })
+
+  const parentLog = once(stream, 'data')
+  logger.info('from parent')
+  assert.equal((await parentLog).level, 'info')
+
+  const childLog = once(stream, 'data')
+  child.info('from child')
+  assert.equal((await childLog).level, 'info:30')
+})
+
+test('level formatter combined with customLevels in child logger', async () => {
+  const stream = sink()
+  const logger = pino(stream)
+  const calls = []
+  const child = logger.child({ foo: 'bar' }, {
+    customLevels: { audit: 35 },
+    formatters: {
+      level (label, number) {
+        calls.push(label)
+        return { severity: label.toUpperCase(), code: number }
+      }
+    }
+  })
+
+  const childLog = once(stream, 'data')
+  child.audit('audit event')
+  const data = await childLog
+  assert.equal(data.severity, 'AUDIT')
+  assert.equal(data.code, 35)
+  assert.equal(data.level, undefined)
+  assert.equal(calls.filter(label => label === 'audit').length, 1)
+})
+
 test('elastic common schema format', async () => {
   const stream = sink()
   const ecs = {
